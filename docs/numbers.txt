@@ -1,0 +1,13 @@
+Decision benchmark: go test ./internal/decision -run xxx -bench Decide, 10 parallel workers
+  quiet machine:   99.5 ns/op, 8 B/op, 1 alloc/op
+  loaded machine:  643.8 ns/op (other work running, load average above 25)
+
+HTTP, one adserver, loopback, 64 workers, 5 s: go run ./cmd/loadgen -d 5s -tcp 127.0.0.1:9090
+  334072 requests, 66814 req/s, p50 695 us, p95 2.70 ms, p99 4.36 ms, 0 errors
+Beacons, one TCP connection, 256 frames per pipelined batch:
+  1481984 acked, 296397 per second
+
+Through nginx and two servers in Docker on a Mac, host load average above 50:
+  1770 req/s, p99 246 ms, 0 errors. Docker Desktop and a busy host dominate; not a capacity figure.
+
+Go 1.23.2, Apple Silicon laptop, amd64 toolchain. Server and load generator share the machine.

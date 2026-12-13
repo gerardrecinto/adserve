@@ -1,0 +1,4 @@
+[
+  {"id": 1, "name": "smoke premium", "creative": "https://cdn.example/c/premium.mp4", "bid_cpm": 9.5, "daily_budget": 0, "freq_cap": 3, "freq_window_sec": 3600, "countries": ["US"], "devices": [], "hour_from": 0, "hour_to": 0},
+  {"id": 4, "name": "house", "creative": "https://cdn.example/c/house.jpg", "bid_cpm": 0.5, "daily_budget": 0, "freq_cap": 0, "freq_window_sec": 0, "countries": [], "devices": [], "hour_from": 0, "hour_to": 0}
+]

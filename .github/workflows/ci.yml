@@ -1,0 +1,44 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: "1.23"}
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - name: Tests with the race detector and a real Redis
+        run: go test -race ./...
+        env:
+          REDIS_ADDR: 127.0.0.1:6379
+      - name: WebAssembly builds
+        run: GOOS=js GOARCH=wasm go build -o /dev/null ./cmd/wasm
+  tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd tools && python3 -m unittest -v
+      - run: shellcheck scripts/*.sh
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Two servers, Redis and nginx
+        run: docker compose -f deploy/compose.yaml up -d --build
+      - name: Shared cap and failover
+        run: bash scripts/smoke.sh
+      - if: failure()
+        run: docker compose -f deploy/compose.yaml logs

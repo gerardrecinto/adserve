@@ -1,0 +1,6 @@
+[
+  {"id": 1, "name": "Streaming premium, North America", "creative": "https://cdn.example/c/premium-na.mp4", "bid_cpm": 9.50, "daily_budget": 2000, "freq_cap": 3, "freq_window_sec": 3600, "countries": ["US", "CA"], "devices": ["desktop", "tv"], "hour_from": 0, "hour_to": 0},
+  {"id": 2, "name": "Mobile game, evening", "creative": "https://cdn.example/c/game-evening.jpg", "bid_cpm": 7.20, "daily_budget": 5000, "freq_cap": 5, "freq_window_sec": 3600, "countries": [], "devices": ["mobile"], "hour_from": 18, "hour_to": 2},
+  {"id": 3, "name": "Brand, Europe", "creative": "https://cdn.example/c/brand-eu.jpg", "bid_cpm": 5.00, "daily_budget": 3000, "freq_cap": 2, "freq_window_sec": 1800, "countries": ["CY", "DE", "FR", "GB"], "devices": [], "hour_from": 0, "hour_to": 0},
+  {"id": 4, "name": "Always on house ad", "creative": "https://cdn.example/c/house.jpg", "bid_cpm": 0.50, "daily_budget": 0, "freq_cap": 0, "freq_window_sec": 0, "countries": [], "devices": [], "hour_from": 0, "hour_to": 0}
+]

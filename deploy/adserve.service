@@ -1,0 +1,27 @@
+# systemd unit for a plain Linux host. Install to /etc/systemd/system/adserve.service.
+[Unit]
+Description=adserve ad delivery server
+After=network-online.target redis.service
+Wants=network-online.target
+
+[Service]
+User=adserve
+ExecStart=/usr/local/bin/adserver -campaigns /etc/adserve/campaigns.json -redis 127.0.0.1:6379
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=15
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

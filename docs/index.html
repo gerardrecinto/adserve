@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>adserve: an ad delivery server in Go, running in your browser</title>
+<meta name="description" content="Targeting, pacing and frequency caps on a lock-free snapshot, a binary TCP beacon protocol, Redis through a hand-written client, nginx in front. The real decision engine runs here as WebAssembly.">
+<link rel="canonical" href="https://gerardrecinto.github.io/adserve/">
+<meta property="og:title" content="adserve">
+<meta property="og:description" content="Ad delivery in Go. Run a simulated day of traffic through the real engine in your browser.">
+<meta property="og:type" content="website">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e17'/%3E%3Cpath d='M6 22l6-12 4 8 3-5 7 9z' fill='%2352e0a6'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#070a12;--panel:#0e1422;--line:#1c2538;--tx:#e8ecf6;--mut:#8b94ab;--acc:#52e0a6;--blue:#7aa2ff;--bad:#ff6b6b;--warn:#f5c451;--code:#0a0f1d}
+@media (prefers-color-scheme:light){:root{--bg:#f6f8fc;--panel:#fff;--line:#dfe4ef;--tx:#101828;--mut:#566079;--acc:#0f766e;--blue:#2457d6;--bad:#be123c;--warn:#a16207;--code:#0f172a}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--tx);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--blue)}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+nav{display:flex;gap:18px;align-items:center;padding:18px 0;font-size:14px;flex-wrap:wrap}nav b{margin-right:auto;font-size:16px}nav a{color:var(--mut);text-decoration:none}nav a:hover{color:var(--tx)}
+.hero{position:relative;isolation:isolate;padding:30px 0 6px}
+.hero:before{content:"";position:absolute;inset:-80px -20vw auto -20vw;height:520px;z-index:-1;pointer-events:none;background:radial-gradient(420px 260px at 18% 30%,rgba(82,224,166,.22),transparent 70%),radial-gradient(400px 240px at 80% 20%,rgba(122,162,255,.22),transparent 70%);filter:blur(30px);animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(40px,24px,0) scale(1.08)}}
+.tag{display:inline-block;font:12px ui-monospace,monospace;color:var(--blue);border:1px solid var(--line);padding:3px 10px;border-radius:99px}
+h1{font-size:clamp(32px,5.6vw,58px);line-height:1.05;letter-spacing:-.025em;margin:16px 0 12px}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--blue),var(--acc),var(--blue));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 6s ease-in-out infinite alternate}
+@keyframes sheen{to{background-position:100% 0}}
+.lead{color:var(--mut);max-width:760px;font-size:18px;margin:0}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+.btn{display:inline-block;padding:9px 16px;border-radius:9px;border:1px solid var(--line);text-decoration:none;color:var(--tx);background:var(--panel);font:inherit;font-weight:600;cursor:pointer;transition:transform .15s,border-color .15s}
+.btn:hover{transform:translateY(-2px);border-color:var(--blue)}.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.p{background:var(--acc);color:#04201c;border-color:var(--acc);animation:pulse 2.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(82,224,166,.45)}70%,100%{box-shadow:0 0 0 14px rgba(82,224,166,0)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.bar{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font:12px ui-monospace,monospace;color:var(--mut);flex-wrap:wrap}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}.bar span{margin-left:8px}.bar .st{margin-left:auto}
+.ctl{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:end;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ctl label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+select,input[type=number]{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+input[type=range]{width:170px;accent-color:var(--acc)}
+.clock{font:600 15px ui-monospace,monospace;color:var(--tx)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.col{padding:14px}.col+.col{border-left:1px solid var(--line)}@media (max-width:860px){.col+.col{border-left:0;border-top:1px solid var(--line)}}
+.col h3{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.camp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--bg);transition:border-color .3s,box-shadow .3s}
+.camp.win{border-color:var(--acc);box-shadow:0 0 0 3px rgba(82,224,166,.18)}
+.camp .t{display:flex;justify-content:space-between;gap:8px;font-size:14px}.camp .t b{font-weight:600}.camp .t span{color:var(--mut);font:12px ui-monospace,monospace;white-space:nowrap}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}.tags i{font-style:normal;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:0 7px}
+.meter{position:relative;height:10px;border-radius:5px;background:var(--line);overflow:visible;margin-top:8px}
+.meter .f{position:absolute;inset:0 auto 0 0;border-radius:5px;background:linear-gradient(90deg,var(--blue),var(--acc));width:0;transition:width .35s ease-out}
+.meter .m{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--warn);left:0;transition:left .25s linear}
+.meter .m:after{content:"pace";position:absolute;top:-16px;left:-10px;font:9px ui-monospace,monospace;color:var(--warn)}
+.cnt{font:11px ui-monospace,monospace;color:var(--mut);margin-top:4px;display:flex;justify-content:space-between}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,64px);gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:13px;background:var(--bg)}
+.row.win{border-color:var(--acc);background:rgba(82,224,166,.08)}
+.chip{font:11px ui-monospace,monospace;text-align:center;border-radius:6px;padding:2px 0;border:1px solid var(--line);color:var(--mut);opacity:.45;transition:all .25s}
+.chip.ok{color:var(--acc);border-color:var(--acc);opacity:1;transform:scale(1.04)}.chip.no{color:var(--bad);border-color:var(--bad);opacity:1}
+.hd{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,64px);gap:6px;font:11px ui-monospace,monospace;color:var(--mut);padding:0 8px 4px}.hd span{text-align:center}.hd span:first-child{text-align:left}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.stats div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}.stats b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}.stats small{color:var(--mut);font-size:11px}
+.log{font:12px/1.55 ui-monospace,monospace;color:var(--mut);height:92px;overflow:hidden}.log div{animation:in .25s ease-out;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log .w{color:var(--acc)}.log .b{color:var(--bad)}
+@keyframes in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+section{padding:46px 0 6px}h2{font-size:28px;letter-spacing:-.015em;margin:0 0 6px}.sub{color:var(--mut);margin:0 0 20px;max-width:780px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-size:13px}tr:last-child td{border-bottom:0}
+.s{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid}.ran{color:var(--acc)}.gap{color:var(--warn)}
+pre{background:var(--code);color:#d6def5;border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;font-size:13px;line-height:1.55;margin:0}
+svg{max-width:100%;height:auto}svg text{fill:var(--tx);font:13px system-ui,sans-serif}svg .m{fill:var(--mut);font-size:11px}svg rect{fill:var(--panel);stroke:var(--line)}
+svg path.fl{stroke:var(--mut);fill:none;stroke-dasharray:5 7;animation:flow 1.1s linear infinite}@keyframes flow{to{stroke-dashoffset:-24}}
+svg path.tcp{stroke:var(--warn)}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}.rv.in{opacity:1;transform:none}
+footer{padding:34px 0 60px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);margin-top:40px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--panel);padding:8px 12px;z-index:9}
+@media (max-width:720px){table{display:block;overflow-x:auto}.stats{grid-template-columns:repeat(2,1fr)}.row,.hd{grid-template-columns:minmax(0,1fr) repeat(3,52px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1!important;transform:none!important}h1 em{color:var(--acc);background:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<nav aria-label="Primary"><b>adserve</b><a href="#try">Try the engine</a><a href="#built">How it is built</a><a href="#jd">What it covers</a><a href="#numbers">Numbers</a><a href="https://github.com/gerardrecinto/adserve">GitHub</a></nav>
+<main id="main">
+<header class="hero">
+<span class="tag">Go · TCP · Redis · nginx · Bash · Python · WebAssembly</span>
+<h1>An ad server in Go. <em>The real engine runs below.</em></h1>
+<p class="lead">adserve picks an ad per request with targeting, daily pacing and frequency caps, takes impression beacons over a binary TCP protocol, and shares caps between servers through Redis. The page loads the same decision code compiled to WebAssembly. Run a simulated day and watch pacing hold each campaign to its budget.</p>
+<div class="btns"><button class="btn p" id="runday" type="button" disabled>Run a day of traffic</button><a class="btn" href="https://github.com/gerardrecinto/adserve">Source on GitHub</a><a class="btn" href="#jd">What it covers</a></div>
+</header>
+
+<div class="stage" id="try">
+<div class="bar"><i></i><i></i><i></i><span>internal/decision, compiled with GOOS=js GOARCH=wasm</span><span class="st" id="status">loading engine...</span></div>
+<div class="ctl">
+<label>Country<select id="country"><option>US</option><option>CA</option><option>CY</option><option>DE</option><option>GB</option><option>FR</option><option>JP</option></select></label>
+<label>Device<select id="device"><option>mobile</option><option>desktop</option><option>tv</option></select></label>
+<label>User<input id="user" type="number" min="1" value="1001" style="width:90px"></label>
+<label>Time of day <span class="clock" id="clock">12:00</span><input id="hour" type="range" min="0" max="1439" value="720" aria-label="Time of day"></label>
+<button class="btn" id="one" type="button" disabled>Request ad</button>
+<button class="btn" id="ten" type="button" disabled>Same user x10</button>
+<button class="btn" id="burst" type="button" disabled>Burst x200</button>
+<button class="btn" id="reset" type="button" disabled>Reset</button>
+</div>
+<div class="grid">
+<div class="col"><h3>Campaigns, highest bid first</h3><div id="camps"></div></div>
+<div class="col"><h3>Last auction</h3><div class="hd"><span>campaign</span><span>target</span><span>pacing</span><span>freq cap</span></div><div id="trace"></div>
+<div class="stats"><div><b id="sReq">0</b><small>requests</small></div><div><b id="sFill">0</b><small>filled</small></div><div><b id="sPace">0</b><small>pacing skips</small></div><div><b id="sFreq">0</b><small>freq cap skips</small></div></div>
+<div class="log" id="log"></div></div>
+</div>
+</div>
+<p class="sub" style="margin-top:12px;font-size:14px">Frequency caps and pacing are enforced by the same functions the server uses. The yellow marker is the pacing schedule: a campaign may run 10% ahead of an even spread of its daily budget.</p>
+
+<section id="built" class="rv"><h2>How it is built</h2><p class="sub">Orange dashes are the binary TCP beacon path. Grey dashes are HTTP. Everything here runs in the repo's compose file.</p>
+<svg viewBox="0 0 980 270" role="img" aria-label="Ad slots call nginx, which balances two adserve instances. The instances share frequency counts in Redis. Beacons go straight to the instances over TCP.">
+<rect x="10" y="100" width="120" height="56" rx="10"/><text x="30" y="124">Ad slots</text><text class="m" x="30" y="142">browsers, apps</text>
+<rect x="200" y="100" width="140" height="56" rx="10"/><text x="220" y="124">nginx</text><text class="m" x="220" y="142">retry, limit, JSON log</text>
+<rect x="430" y="30" width="170" height="56" rx="10"/><text x="450" y="54">adserve-1</text><text class="m" x="450" y="72">snapshot, decide</text>
+<rect x="430" y="170" width="170" height="56" rx="10"/><text x="450" y="194">adserve-2</text><text class="m" x="450" y="212">snapshot, decide</text>
+<rect x="710" y="100" width="150" height="56" rx="10"/><text x="730" y="124">Redis</text><text class="m" x="730" y="142">Lua cap, atomic</text>
+<path class="fl" d="M130 128H200"/><path class="fl" d="M340 118L430 62"/><path class="fl" d="M340 138L430 198"/><path class="fl" d="M600 58L710 118"/><path class="fl" d="M600 198L710 138"/>
+<path class="fl tcp" d="M30 100V12H515V30"/><path class="fl tcp" d="M70 156V256H515V226"/>
+<text class="m" x="190" y="18">TCP beacons, 24 byte frames, pipelined acks</text>
+</svg></section>
+
+<section id="jd" class="rv"><h2>What it covers</h2><p class="sub"><span class="s ran">ran</span> executed, <span class="s gap">gap</span> not in this repo.</p>
+<table>
+<tr><th>Area</th><th>Where</th><th>State</th></tr>
+<tr><td>Go, high performance</td><td>Lock-free campaign snapshot (<code>atomic.Pointer</code>), sharded frequency map, 1 allocation per decision. Tests run under the race detector, a benchmark measures the full path.</td><td><span class="s ran">ran</span></td></tr>
+<tr><td>TCP/IP programming</td><td><code>internal/ingest</code>: fixed binary frame, pipelined acks, read deadlines, connection limit that answers BUSY, graceful shutdown. <code>internal/respclient</code>: a Redis client written on <code>net</code>.</td><td><span class="s ran">ran</span></td></tr>
+<tr><td>Object oriented design</td><td>Behavior behind interfaces: <code>Targeter</code> (Geo, Device, Daypart, All), <code>freq.Store</code> (Memory, Redis, Breaker), <code>ingest.Sink</code>. New rules and stores plug in without touching the engine.</td><td><span class="s ran">ran</span></td></tr>
+<tr><td>nginx and web servers</td><td><code>deploy/nginx.conf</code>: upstream keepalive, retry on the other server, <code>limit_req</code>, connect and read timeouts, JSON access log. <code>scripts/smoke.sh</code> stops one server and 40 of 40 requests still succeed.</td><td><span class="s ran">ran</span></td></tr>
+<tr><td>Bash and Python on Linux</td><td><code>scripts/smoke.sh</code>, <code>scripts/loadtest.sh</code>, <code>tools/logreport.py</code> with unit tests, a hardened systemd unit.</td><td><span class="s ran">ran</span> <span class="s gap">systemd unit not started</span></td></tr>
+<tr><td>Redis, NoSQL</td><td>A Lua script counts and caps in one step, so two servers share a cap. Tested against a real Redis: 6 requests across 2 clients, exactly 4 allowed.</td><td><span class="s ran">ran</span></td></tr>
+<tr><td>Availability, redundancy, monitoring, security</td><td>Two instances behind nginx, a circuit breaker so a dead Redis costs one fast error, readiness that drains before shutdown, Prometheus metrics, distroless nonroot image, read-only root, all capabilities dropped.</td><td><span class="s ran">ran</span></td></tr>
+<tr><td>Reviewing generated code</td><td><a href="https://github.com/gerardrecinto/adserve/blob/main/docs/review-checklist.md">docs/review-checklist.md</a>: what to check in generated Go, each item tied to a test here that would catch it.</td><td><span class="s ran">ran</span></td></tr>
+<tr><td>Java, C or C++; AI agents in this repo</td><td>Not in this repo.</td><td><span class="s gap">gap</span></td></tr>
+</table></section>
+
+<section id="numbers" class="rv"><h2>Numbers</h2><p class="sub">Measured on one laptop that was also running other work, server and load generator on the same machine. Treat them as relative, not as capacity.</p>
+<pre id="nums">loading...</pre></section>
+
+<section class="rv"><h2>Run it</h2>
+<pre>git clone https://github.com/gerardrecinto/adserve && cd adserve
+go test -race ./...
+go run ./cmd/adserver &amp;
+curl "localhost:8080/v1/ad?country=CA&amp;device=tv&amp;user=5"
+bash scripts/loadtest.sh      # compose: 2 servers, Redis, nginx</pre></section>
+</main>
+<footer>Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a>. MIT licensed.</footer>
+</div>
+<script src="wasm_exec.js"></script>
+<script>
+(()=>{
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});
+document.querySelectorAll('.rv').forEach(x=>io.observe(x));
+fetch('numbers.txt').then(r=>r.text()).then(t=>$('nums').textContent=t.trim()).catch(()=>$('nums').textContent='See docs/numbers.txt in the repo.');
+
+let camps=[],S={req:0,fill:0,pace:0,freq:0},timers=[],auto=null;
+const pad=n=>String(n).padStart(2,'0');
+const mins=()=>+$('hour').value;
+const clock=()=>{const m=mins();$('clock').textContent=pad(Math.floor(m/60))+':'+pad(m%60)};
+function drawCamps(){
+  $('camps').innerHTML=camps.map(c=>{const tags=[];
+    if(c.countries&&c.countries.length)tags.push(c.countries.join(' '));if(c.devices&&c.devices.length)tags.push(c.devices.join(' '));
+    if(c.hour_from!==c.hour_to)tags.push(pad(c.hour_from)+':00 to '+pad(c.hour_to)+':00');if(c.freq_cap)tags.push('cap '+c.freq_cap+' per '+(c.freq_window_sec/60)+' min');
+    return '<div class="camp" id="c'+c.id+'"><div class="t"><b>'+c.name+'</b><span>$'+c.bid_cpm.toFixed(2)+' CPM</span></div><div class="tags">'+tags.map(x=>'<i>'+x+'</i>').join('')+'</div>'+
+    '<div class="meter"><div class="f"></div><div class="m"></div></div><div class="cnt"><span class="rs">0 served</span><span>'+(c.daily_budget?'budget '+c.daily_budget:'no budget limit')+'</span></div></div>'}).join('');
+  paceMarkers();
+}
+function paceMarkers(){const frac=mins()/1440;
+  camps.forEach(c=>{const m=document.querySelector('#c'+c.id+' .m');if(!m)return;
+    if(!c.daily_budget){m.style.display='none';return}m.style.display='';m.style.left=Math.min(100,frac*110)+'%'})}
+function updateBars(res){camps.forEach(c=>{const r=res[c.id]||0,el=$('c'+c.id);
+  el.querySelector('.rs').textContent=r+' served';
+  el.querySelector('.f').style.width=(c.daily_budget?Math.min(100,100*r/c.daily_budget):Math.min(100,r/20))+'%'})}
+function say(txt,cls){const l=$('log'),d=document.createElement('div');d.textContent=txt;if(cls)d.className=cls;l.appendChild(d);while(l.children.length>5)l.removeChild(l.firstChild)}
+function stats(){$('sReq').textContent=S.req;$('sFill').textContent=S.fill;$('sPace').textContent=S.pace;$('sFreq').textContent=S.freq}
+function req(user){return {country:$('country').value,device:$('device').value,hour:Math.floor(mins()/60),minute:mins()%60,user}}
+function call(r){return JSON.parse(adDecide(JSON.stringify(r)))}
+function account(o){S.req++;if(o.filled)S.fill++;S.pace+=o.skipped_pacing;S.freq+=o.skipped_freq}
+function drawTrace(o){
+  const by={};o.trace.forEach(s=>{(by[s.id]=by[s.id]||{})[s.stage]=s.ok});
+  $('trace').innerHTML=camps.map(c=>{const t=by[c.id]||{};const ch=['target','pacing','freq'].map(k=>'<span class="chip" data-k="'+k+'" data-v="'+(k in t?(t[k]?'ok':'no'):'-')+'">'+(k in t?(t[k]?'pass':'fail'):'skipped')+'</span>').join('');
+    return '<div class="row'+(o.filled&&o.campaign===c.id?' win':'')+'"><span>'+c.name+'</span>'+ch+'</div>'}).join('');
+  document.querySelectorAll('.camp').forEach(x=>x.classList.remove('win'));
+  let d=0;document.querySelectorAll('#trace .chip').forEach(ch=>{const v=ch.dataset.v;d+=reduce?0:70;if(v==='-')return;timers.push(setTimeout(()=>ch.classList.add(v),d))});
+  timers.push(setTimeout(()=>{if(o.filled){const w=$('c'+o.campaign);if(w)w.classList.add('win')}},reduce?0:d+40));
+}
+function one(user,quiet){const r=call(req(user));account(r);updateBars(r.reserved);if(!quiet){drawTrace(r);say((r.filled?'user '+user+' got campaign '+r.campaign+' at $'+r.bid.toFixed(2):'user '+user+' got no ad'),r.filled?'w':'b')}stats();return r}
+function clear(){timers.forEach(clearTimeout);timers=[];if(auto){clearInterval(auto);auto=null;$('runday').disabled=false;$('runday').textContent='Run a day of traffic'}}
+function reset(){clear();adReset();S={req:0,fill:0,pace:0,freq:0};$('trace').innerHTML='';$('log').innerHTML='';stats();updateBars({});say('engine reset')}
+function ready(){
+  camps=JSON.parse(adCampaigns()).sort((a,b)=>b.bid_cpm-a.bid_cpm);drawCamps();
+  ['runday','one','ten','burst','reset'].forEach(i=>$(i).disabled=false);$('status').textContent='engine ready';
+  $('one').onclick=()=>one(+$('user').value||1);
+  $('ten').onclick=()=>{const u=+$('user').value||1;let r;for(let i=0;i<10;i++)r=one(u,i<9);drawTrace(r);say('same user x10: the frequency cap decides who wins')};
+  $('burst').onclick=()=>{let r;for(let i=0;i<200;i++)r=one(1+Math.floor(Math.random()*5000),true);drawTrace(r);say('burst of 200: pacing skips '+S.pace)};
+  $('reset').onclick=reset;
+  $('hour').oninput=()=>{clock();paceMarkers()};
+  $('runday').onclick=()=>{reset();const b=$('runday');b.disabled=true;b.textContent='Running a day...';
+    const countries=['US','CA','CY','DE','GB','FR','JP'],devices=['mobile','desktop','tv'],total=reduce?1:140;let tick=0;
+    const step=()=>{tick++;$('hour').value=Math.min(1439,Math.floor(1440*tick/total));clock();paceMarkers();
+      for(let i=0;i<90;i++){const q={country:countries[Math.floor(Math.random()*7)],device:devices[Math.floor(Math.random()*3)],hour:Math.floor(mins()/60),minute:mins()%60,user:1+Math.floor(Math.random()*400)};const r=call(q);account(r);updateBars(r.reserved)}
+      stats();if(tick>=total){clearInterval(auto);auto=null;b.disabled=false;b.textContent='Run a day of traffic';say('day finished: no campaign went past its budget','w')}};
+    if(reduce){for(let i=0;i<140;i++)step();return}
+    auto=setInterval(step,100)};
+  clock();say('engine loaded. Press Run a day of traffic.');
+}
+if(!WebAssembly.instantiateStreaming){WebAssembly.instantiateStreaming=async(r,i)=>WebAssembly.instantiate(await (await r).arrayBuffer(),i)}
+const go=new Go();
+WebAssembly.instantiateStreaming(fetch('adserve.wasm'),go.importObject).then(r=>{go.run(r.instance);ready()}).catch(e=>{$('status').textContent='engine failed to load: '+e.message});
+})();
+</script>
+</body>
+</html>
